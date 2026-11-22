@@ -1,8 +1,10 @@
 # Reproducible results
 
-Measured on 22 November 2026 in WSL2 with a two-node kind cluster. The quick-start gateway worked in native Compose. Kubernetes admitted the Golden Path workloads and rejected an unlabeled test pod. An inference sent through the service produced a trace in Tempo, a correlated log in Loki and request metrics in Prometheus. The Grafana demo exposed only its synthetic datasource. PostgreSQL restored 988 inference events from a local backup into a fresh temporary database. The application tests reached **96.54% line coverage and 91.25% branch coverage**.
+Measured on 22 November 2026 in WSL2 with a two-node kind cluster. The quick-start gateway worked in native Compose. Kubernetes admitted the Golden Path workloads and rejected an unlabeled test pod. An inference sent through the service produced a trace in Tempo, a correlated log in Loki and request metrics in Prometheus. The Grafana demo exposed only its synthetic datasource. PostgreSQL restored 988 inference events from a local backup into a fresh temporary database. The application tests reached **96.55% line coverage and 91.25% branch coverage**.
 
 Argo CD reconciled both platform applications from the private repository. The isolated gateway deployed a candidate image and rolled back after a Git revert. The gateway smoke and telemetry checks passed after each rollout.
+
+On isolated k3s 1.35.10, the production overlay passed the gateway smoke and telemetry checks using a locally built image. Both Grafana origins responded from the k3s node network, the same network used by the Compose tunnel. A disposable invalid token confirmed that cloudflared could read the restricted token file and rejected its contents.
 
 ## FinOps
 

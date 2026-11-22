@@ -14,3 +14,7 @@ python3 scripts/evaluate.py http://127.0.0.1:48002 > artifacts/openai-evaluation
 ```
 
 Set `INFERENCE_PROVIDER=openai` and distinct `GATEWAY_PORT=48002` and `POSTGRES_PORT=45434` in the env file. The database enforces the 5 EUR lifetime internal cap. Keep it across retries and use the key exclusively for this experiment. Timeouts keep their reservations until reconciliation. Compare the provider billing export with the recorded usage before treating priced usage as billed cost.
+
+## Reproduce the simulated cost comparison
+
+Send 48 requests per variant to the default Compose gateway. For index 0–47, use prompt `Portfolio inference fixture {index}` and append 80 repetitions of ` sample context ` when the index is divisible by three. Use `complex` for every baseline request. Use `simple` for other indices in the optimized variant and retain `complex` for the longer prompts. Check that each response echoes the input and divide the sum of `cost_micros` by 48,000 for EUR per 1,000 requests.
