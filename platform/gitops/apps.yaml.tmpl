@@ -1,8 +1,23 @@
 apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata: {name: kubefinops, namespace: argocd}
+spec:
+  sourceRepos: [https://github.com/jaisato/kubefinops-chaosguard.git]
+  destinations:
+    - {server: "https://kubernetes.default.svc", namespace: finops}
+    - {server: "https://kubernetes.default.svc", namespace: observability}
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRole}
+    - {group: rbac.authorization.k8s.io, kind: ClusterRoleBinding}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy}
+    - {group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding}
+---
+apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata: {name: platform, namespace: argocd}
 spec:
-  project: default
+  project: kubefinops
   source:
     repoURL: https://github.com/jaisato/kubefinops-chaosguard.git
     targetRevision: main
@@ -18,7 +33,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata: {name: gateway, namespace: argocd}
 spec:
-  project: default
+  project: kubefinops
   sources:
     - repoURL: https://github.com/jaisato/kubefinops-chaosguard.git
       targetRevision: main

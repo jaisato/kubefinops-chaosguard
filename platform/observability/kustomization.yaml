@@ -7,6 +7,8 @@ configMapGenerator:
     files: [prometheus.yml, alerts.yml]
   - name: otel-config
     files: [otel.yaml]
+  - name: loki-config
+    files: [loki.yaml]
   - name: tempo-config
     files: [tempo.yaml]
   - name: grafana-datasources

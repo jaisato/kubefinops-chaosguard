@@ -34,6 +34,9 @@ resource "helm_release" "argocd" {
     applicationSet = { enabled = false }
     configs = {
       cm = { "admin.enabled" = false }
+      params = {
+        "controller.repo.server.timeout.seconds" = 180
+      }
     }
   })]
 }

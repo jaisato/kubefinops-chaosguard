@@ -20,3 +20,5 @@ scripts/gameday.sh baseline exponential
 ```
 
 Each run writes timestamps, k6 observations and Prometheus samples under `artifacts/`. The short-window lab uses 10 requests/s, 650 ms client timeout and limited historical samples. A mature one-hour baseline can take longer to clear the 14.4× threshold. Run experiments sequentially. Wait one hour or start on a clean Prometheus instance when independent longer-window evidence is required.
+
+Use `python3 scripts/gameday_summary.py artifacts/gameday-...` to calculate the observed counts, alert time and recovery. Run `python3 scripts/histogram_audit.py <linear-dir> <exponential-dir>` while the paired samples are still retained in Prometheus.
