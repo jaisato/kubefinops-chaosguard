@@ -1,0 +1,500 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+spec:
+  selector:
+    app: prometheus
+  ports:
+  - name: tcp-9090
+    port: 9090
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 6Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+      - name: prometheus
+        image: prom/prometheus:v3.8.0
+        ports:
+        - containerPort: 9090
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 768Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        args:
+        - --config.file=/config/prometheus.yml
+        - --storage.tsdb.path=/prometheus
+        - --storage.tsdb.retention.time=7d
+        - --storage.tsdb.retention.size=4GB
+        - --web.enable-otlp-receiver
+        - --enable-feature=native-histograms
+        volumeMounts:
+        - name: prometheus-config
+          mountPath: /config
+          readOnly: true
+        - name: data
+          mountPath: /prometheus
+      automountServiceAccountToken: true
+      volumes:
+      - name: prometheus-config
+        configMap:
+          name: prometheus-config
+      - name: data
+        persistentVolumeClaim:
+          claimName: prometheus
+      serviceAccountName: prometheus
+      securityContext:
+        fsGroup: 65534
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loki
+spec:
+  selector:
+    app: loki
+  ports:
+  - name: tcp-3100
+    port: 3100
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: loki
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loki
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: loki
+  template:
+    metadata:
+      labels:
+        app: loki
+    spec:
+      containers:
+      - name: loki
+        image: grafana/loki:3.5.8
+        ports:
+        - containerPort: 3100
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        args:
+        - -config.file=/etc/loki/local-config.yaml
+        volumeMounts:
+        - name: data
+          mountPath: /tmp/loki
+      automountServiceAccountToken: false
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: loki
+      securityContext:
+        fsGroup: 10001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo
+spec:
+  selector:
+    app: tempo
+  ports:
+  - name: tcp-3200
+    port: 3200
+  - name: tcp-4317
+    port: 4317
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tempo
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tempo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tempo
+  template:
+    metadata:
+      labels:
+        app: tempo
+    spec:
+      containers:
+      - name: tempo
+        image: grafana/tempo:2.9.0
+        ports:
+        - containerPort: 3200
+        - containerPort: 4317
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        args:
+        - -config.file=/config/tempo.yaml
+        volumeMounts:
+        - name: tempo-config
+          mountPath: /config
+          readOnly: true
+        - name: data
+          mountPath: /data
+      automountServiceAccountToken: false
+      volumes:
+      - name: tempo-config
+        configMap:
+          name: tempo-config
+      - name: data
+        persistentVolumeClaim:
+          claimName: tempo
+      securityContext:
+        fsGroup: 10001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel
+spec:
+  selector:
+    app: otel
+  ports:
+  - name: tcp-4317
+    port: 4317
+  - name: tcp-4318
+    port: 4318
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: otel
+  template:
+    metadata:
+      labels:
+        app: otel
+    spec:
+      containers:
+      - name: otel
+        image: otel/opentelemetry-collector-contrib:0.140.0
+        ports:
+        - containerPort: 4317
+        - containerPort: 4318
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        args:
+        - --config=/config/otel.yaml
+        volumeMounts:
+        - name: otel-config
+          mountPath: /config
+          readOnly: true
+      automountServiceAccountToken: false
+      volumes:
+      - name: otel-config
+        configMap:
+          name: otel-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opencost
+spec:
+  selector:
+    app: opencost
+  ports:
+  - name: tcp-9003
+    port: 9003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencost
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: opencost
+  template:
+    metadata:
+      labels:
+        app: opencost
+    spec:
+      containers:
+      - name: opencost
+        image: ghcr.io/opencost/opencost:1.118.0
+        ports:
+        - containerPort: 9003
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        env:
+        - name: PROMETHEUS_SERVER_ENDPOINT
+          value: http://prometheus:9090
+        - name: CLOUD_PROVIDER_API_KEY
+          value: ''
+        - name: CLOUD_PROVIDER
+          value: custom
+        - name: CLUSTER_ID
+          value: kubefinops
+        - name: INSTALL_NAMESPACE
+          value: observability
+        - name: LOG_LEVEL
+          value: warn
+      automountServiceAccountToken: true
+      volumes: []
+      serviceAccountName: prometheus
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  selector:
+    app: grafana
+  ports:
+  - name: tcp-3000
+    port: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+      - name: grafana
+        image: grafana/grafana:12.3.0
+        ports:
+        - containerPort: 3000
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        env:
+        - name: GF_USERS_ALLOW_SIGN_UP
+          value: 'false'
+        - name: GF_AUTH_ANONYMOUS_ENABLED
+          value: 'false'
+        - name: GF_SECURITY_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: grafana-admin
+              key: password
+        volumeMounts:
+        - name: grafana-datasources
+          mountPath: /etc/grafana/provisioning/datasources
+          readOnly: true
+        - name: dashboard-provider
+          mountPath: /etc/grafana/provisioning/dashboards
+          readOnly: true
+        - name: ops-dashboard
+          mountPath: /dashboards
+          readOnly: true
+      automountServiceAccountToken: false
+      volumes:
+      - name: grafana-datasources
+        configMap:
+          name: grafana-datasources
+      - name: dashboard-provider
+        configMap:
+          name: dashboard-provider
+      - name: ops-dashboard
+        configMap:
+          name: ops-dashboard
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo
+spec:
+  selector:
+    app: demo
+  ports:
+  - name: tcp-3000
+    port: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: demo
+  template:
+    metadata:
+      labels:
+        app: demo
+    spec:
+      containers:
+      - name: demo
+        image: grafana/grafana:12.3.0
+        ports:
+        - containerPort: 3000
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: '1'
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        env:
+        - name: GF_USERS_ALLOW_SIGN_UP
+          value: 'false'
+        - name: GF_AUTH_ANONYMOUS_ENABLED
+          value: 'true'
+        - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+          value: Viewer
+        - name: GF_AUTH_DISABLE_LOGIN_FORM
+          value: 'true'
+        - name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION
+          value: 'true'
+        - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+          value: /dashboards/portfolio.json
+        - name: GF_ANALYTICS_REPORTING_ENABLED
+          value: 'false'
+        volumeMounts:
+        - name: demo-datasources
+          mountPath: /etc/grafana/provisioning/datasources
+          readOnly: true
+        - name: dashboard-provider
+          mountPath: /etc/grafana/provisioning/dashboards
+          readOnly: true
+        - name: demo-dashboard
+          mountPath: /dashboards
+          readOnly: true
+      automountServiceAccountToken: false
+      volumes:
+      - name: demo-datasources
+        configMap:
+          name: demo-datasources
+      - name: dashboard-provider
+        configMap:
+          name: dashboard-provider
+      - name: demo-dashboard
+        configMap:
+          name: demo-dashboard
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-datasources
+data:
+  datasources.yaml: "apiVersion: 1\ndatasources:\n  - {name: Synthetic, uid: synthetic,\
+    \ type: grafana-testdata-datasource, access: proxy, editable: false}\n"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: demo-no-egress
+spec:
+  podSelector:
+    matchLabels:
+      app: demo
+  policyTypes:
+  - Egress
+  egress: []

@@ -1,0 +1,9 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: {name: gateway-pod-kill, namespace: finops}
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [finops]
+    labelSelectors: {app.kubernetes.io/instance: gateway}

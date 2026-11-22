@@ -1,0 +1,51 @@
+name: Cost
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  hetzner:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Estimate incremental monthly cost
+        id: estimate
+        run: |
+          git show "${{ github.event.pull_request.base.sha }}:infra/cost/production.json" > /tmp/baseline.json
+          set +e
+          python3 scripts/cost_gate.py /tmp/baseline.json infra/cost/production.json > /tmp/hetzner.md
+          status=$?
+          cat /tmp/hetzner.md >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Publish estimate on PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR_NUMBER" --body-file /tmp/hetzner.md --edit-last --create-if-none
+      - run: test "${{ steps.estimate.outputs.status }}" = 0
+
+  infracost:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Price changed OpenTofu fixture
+        env:
+          INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- infra/cost/fixture; then
+            echo "No pricing fixture changes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          : "${INFRACOST_API_KEY:?Set the Infracost repository secret for changes to the pricing fixture}"
+          curl -fsSL https://github.com/infracost/infracost/releases/download/v0.10.42/infracost-linux-amd64.tar.gz \
+            | tar xz -C /tmp
+          /tmp/infracost-linux-amd64 breakdown --path infra/cost/fixture --format json --out-file /tmp/pricing.json
+          python3 scripts/infracost_gate.py /tmp/pricing.json | tee -a "$GITHUB_STEP_SUMMARY"

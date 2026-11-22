@@ -1,0 +1,93 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.7-alpine
+        env:
+          POSTGRES_USER: finops
+          POSTGRES_PASSWORD: ci-only-finops
+          POSTGRES_DB: finops_test
+        ports: ['45432:5432']
+        options: >-
+          --health-cmd "pg_isready -U finops -d finops_test"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql://finops:ci-only-finops@localhost:45432/finops_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.11'
+      - run: uv sync --locked --python 3.12
+      - run: uv run --locked ruff check
+      - run: |
+          mkdir -p artifacts
+          uv run --locked coverage run -m pytest
+          uv run --locked coverage json -o artifacts/coverage.json
+          uv run --locked coverage xml -o artifacts/coverage.xml
+          uv run --locked python scripts/coverage_gate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: artifacts/coverage.*
+
+  config:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.11'
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: '1.11.8'
+          tofu_wrapper: false
+      - uses: azure/setup-helm@v4
+        with:
+          version: 'v3.19.2'
+      - run: |
+          docker compose config -q
+          docker compose -f compose.prod.yaml config -q
+          tofu fmt -check -recursive infra
+          tofu -chdir=infra/bootstrap init -backend=false -input=false
+          tofu -chdir=infra/bootstrap validate
+          helm lint platform/chart
+          helm template gateway platform/chart -f platform/production/values.yaml >/tmp/chart.yaml
+          uv run --locked python scripts/chart_gate.py /tmp/chart.yaml
+          docker run --rm --entrypoint promtool -v "$PWD/platform/observability:/config:ro" \
+            prom/prometheus:v3.8.0 check rules /config/alerts.yml
+          docker run --rm --entrypoint promtool -v "$PWD/platform/observability:/config:ro" \
+            -w /config prom/prometheus:v3.8.0 test rules alerts.test.yml
+          for script in scripts/*.sh; do bash -n "$script"; done
+
+  kind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --profile platform run --rm platform up
+      - run: |
+          export KUBECONFIG="$PWD/artifacts/kubeconfig"
+          kubectl -n finops port-forward svc/gateway 48001:8000 > /tmp/gateway.log 2>&1 &
+          forward=$!
+          trap 'kill "$forward" || true' EXIT
+          timeout 30 bash -c 'until curl -fsS http://127.0.0.1:48001/readyz; do sleep 1; done'
+          scripts/smoke.sh http://127.0.0.1:48001
+          if kubectl -n finops run missing-labels --image=busybox --dry-run=server; then
+            echo 'Expected admission to deny a pod without FinOps labels'
+            exit 1
+          fi
+      - run: docker compose --profile platform run --rm platform inspect

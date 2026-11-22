@@ -1,0 +1,11 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata: {name: gateway-cpu, namespace: finops}
+spec:
+  mode: all
+  selector:
+    namespaces: [finops]
+    labelSelectors: {app.kubernetes.io/instance: gateway}
+  stressors:
+    cpu: {workers: 1, load: 85}
+  duration: "30s"

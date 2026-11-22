@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Git
+    disableDeletion: true
+    allowUiUpdates: false
+    options: {path: /dashboards}

@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: platform, namespace: argocd}
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/jaisato/kubefinops-chaosguard.git
+    targetRevision: main
+    path: platform/gitops
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: finops
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: gateway, namespace: argocd}
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/jaisato/kubefinops-chaosguard.git
+      targetRevision: main
+      path: platform/chart
+      helm:
+        valueFiles: ["$values/platform/__ENV__/values.yaml"]
+    - repoURL: https://github.com/jaisato/kubefinops-chaosguard.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: finops
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

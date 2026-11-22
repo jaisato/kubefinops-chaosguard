@@ -1,0 +1,40 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'gateway_http_requests_total{outcome="success"}'
+        values: '0+90x4320'
+      - series: 'gateway_http_requests_total{outcome="error"}'
+        values: '0+10x4320'
+    alert_rule_test:
+      - eval_time: 72h
+        alertname: FastBurn1h
+        exp_alerts:
+          - exp_labels: {severity: critical, sli: server}
+            exp_annotations: {runbook_url: "https://github.com/jaisato/kubefinops-chaosguard/blob/main/docs/runbooks/slo.md"}
+      - eval_time: 72h
+        alertname: FastBurn6h
+        exp_alerts:
+          - exp_labels: {severity: critical, sli: server}
+            exp_annotations: {runbook_url: "https://github.com/jaisato/kubefinops-chaosguard/blob/main/docs/runbooks/slo.md"}
+      - eval_time: 72h
+        alertname: SlowBurn24h
+        exp_alerts:
+          - exp_labels: {severity: warning, sli: server}
+            exp_annotations: {runbook_url: "https://github.com/jaisato/kubefinops-chaosguard/blob/main/docs/runbooks/slo.md"}
+      - eval_time: 72h
+        alertname: SlowBurn72h
+        exp_alerts:
+          - exp_labels: {severity: warning, sli: server}
+            exp_annotations: {runbook_url: "https://github.com/jaisato/kubefinops-chaosguard/blob/main/docs/runbooks/slo.md"}
+  - interval: 1m
+    input_series:
+      - series: 'gateway_http_requests_total{outcome="success"}'
+        values: '0+100x500'
+      - series: 'gateway_http_requests_total{outcome="error"}'
+        values: '0+0x500'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: FastBurn1h
+        exp_alerts: []

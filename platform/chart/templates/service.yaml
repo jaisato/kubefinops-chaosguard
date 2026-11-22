@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "golden.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        {{- include "golden.labels" . | nindent 8 }}
+      annotations:
+        {{- with .Values.imageRevision }}
+        kubefinops/image-revision: {{ . | quote }}
+        {{- end }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecret }}
+      imagePullSecrets: [{name: {{ . }}}]
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: {{ .Values.image | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          env:
+            {{- include "golden.env" . | nindent 12 }}
+            - {name: OTLP_HTTP_ENDPOINT, value: "http://otel.observability:4318"}
+          ports: [{name: http, containerPort: 8000}]
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+            failureThreshold: 20
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 3}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 5}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "golden.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ .Release.Name }}}
+  ports: [{port: 8000, targetPort: http, name: http}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-opencost
+  labels:
+    {{- include "golden.labels" . | nindent 4 }}
+spec:
+  schedule: "7 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 200
+      template:
+        metadata:
+          labels:
+            {{- include "golden.labels" . | nindent 12 }}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          {{- with .Values.imagePullSecret }}
+          imagePullSecrets: [{name: {{ . }}}]
+          {{- end }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: collect
+              image: {{ .Values.image | quote }}
+              imagePullPolicy: {{ .Values.imagePullPolicy }}
+              command: ["python", "-m", "kubefinops.collect"]
+              env:
+                {{- include "golden.env" . | nindent 16 }}
+                - {name: OPENCOST_ENDPOINT, value: "http://opencost.observability:9003"}
+                - {name: CLUSTER, value: {{ .Values.cluster | quote }}}
+                - {name: OPENCOST_USD_TO_EUR, value: {{ .Values.opencostExchangeRate | quote }}}
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}

@@ -1,0 +1,30 @@
+name: kubefinops-edge
+services:
+  tunnel:
+    image: cloudflare/cloudflared:2025.11.1
+    network_mode: host
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/tunnel-token"]
+    secrets: [tunnel-token]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 128m
+  platform:
+    profiles: [operator]
+    build:
+      context: deploy
+      dockerfile: Tooling.Dockerfile
+    network_mode: host
+    working_dir: /work
+    volumes:
+      - .:/work
+      - ${K3S_CONFIG:-/etc/rancher/k3s/k3s.yaml}:/run/kubeconfig:ro
+      - ${DEPLOY_SECRETS_DIR:-./secrets}:/run/deploy-secrets:ro
+    environment:
+      KUBECONFIG: /run/kubeconfig
+      GITOPS_CREDENTIAL_DIR: /run/deploy-secrets
+    entrypoint: ["bash", "scripts/platform.sh"]
+secrets:
+  tunnel-token:
+    file: ${TUNNEL_TOKEN_FILE:-./secrets/cloudflare-token}

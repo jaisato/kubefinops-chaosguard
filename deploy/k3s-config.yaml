@@ -1,0 +1,8 @@
+disable: [traefik, servicelb]
+secrets-encryption: true
+write-kubeconfig-mode: "0600"
+cluster-cidr: 10.42.0.0/16
+service-cidr: 10.43.0.0/16
+kubelet-arg:
+  - container-log-max-size=20Mi
+  - container-log-max-files=3

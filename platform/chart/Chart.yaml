@@ -1,0 +1,5 @@
+apiVersion: v2
+name: golden-service
+description: Instrumented service with mandatory FinOps attribution
+version: 0.1.0
+type: application

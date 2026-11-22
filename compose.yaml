@@ -1,0 +1,46 @@
+name: kubefinops-chaosguard
+services:
+  db:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: finops
+      POSTGRES_USER: finops
+      POSTGRES_PASSWORD: local-only-finops
+    ports: ["127.0.0.1:${POSTGRES_PORT:-45432}:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finops -d finops"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  gateway:
+    image: kubefinops-gateway:local
+    build: .
+    environment:
+      DATABASE_URL: postgresql://finops:local-only-finops@db:5432/finops
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      MODEL_RATES_EUR: ${MODEL_RATES_EUR:-}
+    ports: ["127.0.0.1:${GATEWAY_PORT:-48000}:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz',timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  platform:
+    profiles: [platform]
+    build:
+      context: deploy
+      dockerfile: Tooling.Dockerfile
+    network_mode: host
+    working_dir: /work
+    volumes:
+      - .:/work
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      KUBECONFIG: /work/artifacts/kubeconfig
+    entrypoint: ["bash", "scripts/platform.sh"]
+volumes:
+  db-data:

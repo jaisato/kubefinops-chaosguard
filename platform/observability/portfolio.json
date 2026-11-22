@@ -1,0 +1,44 @@
+{
+  "uid": "portfolio",
+  "title": "KubeFinOps & ChaosGuard",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Portfolio demo",
+      "type": "text",
+      "gridPos": {
+        "w": 24,
+        "h": 7,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "This read-only dashboard uses a synthetic dataset.\n\nThe production gateway, alerts, logs and traces are private."
+      }
+    },
+    {
+      "id": 2,
+      "title": "Example cost per 1,000 requests \u00b7 EUR",
+      "type": "table",
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "grafana-testdata-datasource",
+        "uid": "synthetic"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "scenarioId": "csv_content",
+          "csvContent": "Variant,Cost EUR,Success rate\nBaseline,2.50,1.0\nOptimized,1.25,1.0\n"
+        }
+      ]
+    }
+  ]
+}

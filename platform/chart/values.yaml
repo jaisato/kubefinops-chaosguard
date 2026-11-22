@@ -1,0 +1,15 @@
+identity:
+  team: platform
+  service: gateway
+  env: local
+  ai_workload_type: inference
+image: kubefinops-gateway:local
+imagePullPolicy: IfNotPresent
+imagePullSecret: ""
+replicas: 2
+databaseSecret: finops-database
+opencostExchangeRate: "1"
+cluster: kind
+resources:
+  requests: {cpu: 50m, memory: 96Mi}
+  limits: {cpu: 500m, memory: 256Mi}

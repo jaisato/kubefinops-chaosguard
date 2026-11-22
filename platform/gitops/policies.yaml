@@ -1,0 +1,57 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: golden-finops-labels}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: 'has(object.metadata.labels) && ["team","service","env","ai_workload_type"].all(key, key in object.metadata.labels && size(object.metadata.labels[key]) > 0)'
+      message: "Golden Path pods require nonempty team, service, env and ai_workload_type labels."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: golden-finops-labels}
+spec:
+  policyName: golden-finops-labels
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector: {matchLabels: {golden-path: enabled}}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: finops-quota, namespace: finops}
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 2Gi
+    limits.cpu: "5"
+    limits.memory: 4Gi
+    pods: "14"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: database-private, namespace: finops}
+spec:
+  podSelector: {matchLabels: {app: postgres}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {service: gateway}}
+      ports: [{protocol: TCP, port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gateway-private, namespace: finops}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/instance: gateway}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: observability}}
+        - podSelector: {}
+      ports: [{protocol: TCP, port: 8000}]

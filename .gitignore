@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage*
+coverage.xml
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.tfstate*
+.terraform/
+*.tfplan
+*.auto.tfvars
+artifacts/
+secrets/

@@ -1,0 +1,154 @@
+{
+  "uid": "ops",
+  "title": "Cloud and AI operations",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 0,
+      "title": "Gateway requests",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (rate(gateway_http_requests_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "title": "Availability",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - sum(rate(gateway_http_requests_total{outcome=\"error\"}[5m])) / sum(rate(gateway_http_requests_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Tokens per minute by team",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (team,kind) (increase(gateway_tokens_total[1m]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Cost of provisioned CPU per node",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (node) (node_cpu_hourly_cost)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Cost per inference by team (EUR)",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (team) (finops_eur_per_inference)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Cost per success by team (EUR)",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (team) (finops_eur_per_success)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Prompt cache hit rate by team",
+      "type": "timeseries",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (team) (finops_cache_hit_rate)"
+        }
+      ]
+    }
+  ]
+}

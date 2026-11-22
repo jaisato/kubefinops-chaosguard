@@ -1,0 +1,5 @@
+{
+  "currency": "EUR",
+  "billing": "Additional monthly invoice cost including tax. Existing VPS is already paid.",
+  "prices": {"existing-vps": "0", "additional-ipv4": "0.60", "additional-storage-10gb": "0.55"}
+}
