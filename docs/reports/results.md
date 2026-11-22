@@ -4,7 +4,7 @@ Measured on 22 November 2026 in WSL2 with a two-node kind cluster. The quick-sta
 
 ## FinOps
 
-The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. The OpenCost API returned measured pod allocations in kind. The OpenAI optimization and live Infracost fixture are awaiting their respective credentials. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
+The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. The OpenCost API returned measured pod allocations in kind. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. The OpenAI optimization and live Infracost fixture are awaiting their respective credentials. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
 
 ## GameDay
 

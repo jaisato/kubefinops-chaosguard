@@ -19,7 +19,12 @@ class Settings:
 
     @classmethod
     def from_env(cls):
-        key = os.getenv("OPENAI_API_KEY", "")
+        mode = os.getenv("INFERENCE_PROVIDER", "simulated")
+        if mode not in ("simulated", "openai"):
+            raise ValueError("INFERENCE_PROVIDER must be simulated or openai")
+        key = os.getenv("OPENAI_API_KEY", "") if mode == "openai" else ""
+        if mode == "openai" and not key:
+            raise ValueError("OpenAI mode requires OPENAI_API_KEY")
         light, full = ("gpt-4.1-mini", "gpt-4.1") if key else ("sim-light", "sim-full")
         if key:
             raw_rates = json.loads(os.environ["MODEL_RATES_EUR"])

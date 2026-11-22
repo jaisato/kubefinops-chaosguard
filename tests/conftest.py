@@ -12,6 +12,7 @@ def settings(monkeypatch):
         "TEST_DATABASE_URL", "postgresql://finops:local-only-finops@localhost:45432/finops_test"
     ))
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("INFERENCE_PROVIDER", raising=False)
     return Settings.from_env()
 
 

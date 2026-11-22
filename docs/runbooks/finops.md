@@ -13,4 +13,4 @@ docker compose -p kubefinops-eval --env-file .env.eval up --build --wait
 python3 scripts/evaluate.py http://127.0.0.1:48002 > artifacts/openai-evaluation.json
 ```
 
-Set distinct `GATEWAY_PORT=48002` and `POSTGRES_PORT=45434` in the env file. The database enforces the 5 EUR lifetime internal cap. Keep it across retries and use the key exclusively for this experiment. Timeouts keep their reservations until reconciliation. Compare the provider billing export with the recorded usage before treating priced usage as billed cost.
+Set `INFERENCE_PROVIDER=openai` and distinct `GATEWAY_PORT=48002` and `POSTGRES_PORT=45434` in the env file. The database enforces the 5 EUR lifetime internal cap. Keep it across retries and use the key exclusively for this experiment. Timeouts keep their reservations until reconciliation. Compare the provider billing export with the recorded usage before treating priced usage as billed cost.

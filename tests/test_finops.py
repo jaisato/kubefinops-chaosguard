@@ -75,6 +75,12 @@ def test_exchange_attribution_reimport_and_cli(store, settings, monkeypatch):
 
 
 def test_load_explicit_rates(monkeypatch, settings):
+    monkeypatch.setenv("INFERENCE_PROVIDER", "unknown")
+    with pytest.raises(ValueError, match="INFERENCE_PROVIDER"):
+        Settings.from_env()
+    monkeypatch.setenv("INFERENCE_PROVIDER", "openai")
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        Settings.from_env()
     monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setenv("MODEL_RATES_EUR", '{"gpt-4.1-mini":[0.4,0.1,1.6],"gpt-4.1":[2,0.5,8]}')
     assert Settings.from_env().rates["gpt-4.1-mini"].input == Decimal("0.4")

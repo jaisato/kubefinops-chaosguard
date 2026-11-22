@@ -25,6 +25,12 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: finops
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: postgres
+      namespace: finops
+      jqPathExpressions: [".spec.volumeClaimTemplates[].status"]
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [ServerSideApply=true]
