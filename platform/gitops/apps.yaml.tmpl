@@ -15,7 +15,11 @@ spec:
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-metadata: {name: platform, namespace: argocd}
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: kubefinops
   source:

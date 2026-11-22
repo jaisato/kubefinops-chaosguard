@@ -1,10 +1,12 @@
 # Reproducible results
 
-Measured on 22 November 2026 in WSL2 with a two-node kind cluster. The quick-start gateway worked in native Compose. Kubernetes admitted the Golden Path workloads and rejected an unlabeled test pod. An inference sent through the service produced a trace in Tempo, a correlated log in Loki and request metrics in Prometheus. The Grafana demo exposed only its synthetic datasource. PostgreSQL restored 988 inference events from a local backup into a fresh temporary database. The application tests reached **96.49% line coverage and 90.79% branch coverage**.
+Measured on 22 November 2026 in WSL2 with a two-node kind cluster. The quick-start gateway worked in native Compose. Kubernetes admitted the Golden Path workloads and rejected an unlabeled test pod. An inference sent through the service produced a trace in Tempo, a correlated log in Loki and request metrics in Prometheus. The Grafana demo exposed only its synthetic datasource. PostgreSQL restored 988 inference events from a local backup into a fresh temporary database. The application tests reached **96.54% line coverage and 91.25% branch coverage**.
+
+Argo CD reconciled both platform applications from the private repository. The isolated gateway deployed a candidate image and rolled back after a Git revert. The gateway smoke and telemetry checks passed after each rollout.
 
 ## FinOps
 
-The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. The OpenCost API returned measured pod allocations in kind. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. The OpenAI optimization and live Infracost fixture are awaiting their respective credentials. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
+The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. A live OpenCost import stored 39 unique pod allocations for a ten-minute window, with six tagged to the platform team. Reimporting the same window preserved the row count. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. The OpenAI optimization and live Infracost fixture are awaiting their respective credentials. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
 
 ## GameDay
 

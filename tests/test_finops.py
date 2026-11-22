@@ -46,6 +46,9 @@ def test_exchange_attribution_reimport_and_cli(store, settings, monkeypatch):
     def get(url, **kwargs):
         assert url.endswith("/allocation/compute")
         assert kwargs["params"]["aggregate"] == "namespace,controller,pod"
+        start, end = (int(value) for value in kwargs["params"]["window"].split(","))
+        assert end - start == 3600 and end % 3600 == 0
+        assert kwargs["params"]["includeAggregatedMetadata"] == "true"
         return httpx.Response(200, json={"data": dataset}, request=httpx.Request("GET", url))
 
     monkeypatch.setattr(httpx, "get", get)
