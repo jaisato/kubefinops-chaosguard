@@ -11,9 +11,15 @@ from .store import Store
 def collect(store: Store, endpoint: str, cluster: str, now: datetime, usd_to_eur: Decimal):
     end = now.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     start = end - timedelta(hours=1)
+    return collect_window(store, endpoint, cluster, start, end, usd_to_eur)
+
+
+def collect_window(store: Store, endpoint: str, cluster: str,
+                   start: datetime, end: datetime, usd_to_eur: Decimal):
     response = httpx.get(endpoint.rstrip("/") + "/allocation/compute", params={
-        "window": f"{start.isoformat()},{end.isoformat()}",
-        "aggregate": "namespace,controller,pod", "step": "1h",
+        "window": f"{int(start.timestamp())},{int(end.timestamp())}",
+        "aggregate": "namespace,controller,pod",
+        "includeAggregatedMetadata": "true",
     }, timeout=30)
     response.raise_for_status()
     rows = opencost_rows(response.json()["data"])

@@ -2,7 +2,7 @@ import csv
 import io
 import json
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 
@@ -67,7 +67,7 @@ def export_csv(usage, allocations):
     for row in [*usage, *allocations]:
         inference = "created_at" in row
         start = row["created_at"] if inference else row["period_start"]
-        end = start if inference else row["period_end"]
+        end = start + timedelta(microseconds=1) if inference else row["period_end"]
         cost = Decimal(row["cost_micros"]) / 1_000_000
         writer.writerow({
             "ChargePeriodStart": start.isoformat(),

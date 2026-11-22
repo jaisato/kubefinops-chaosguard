@@ -128,12 +128,18 @@ spec:
         securityContext:
           allowPrivilegeEscalation: false
         args:
-        - -config.file=/etc/loki/local-config.yaml
+        - -config.file=/config/loki.yaml
         volumeMounts:
+        - name: config
+          mountPath: /config
+          readOnly: true
         - name: data
           mountPath: /tmp/loki
       automountServiceAccountToken: false
       volumes:
+      - name: config
+        configMap:
+          name: loki-config
       - name: data
         persistentVolumeClaim:
           claimName: loki
@@ -455,6 +461,10 @@ spec:
           value: 'true'
         - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
           value: /dashboards/portfolio.json
+        - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+          value: 'false'
+        - name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES
+          value: 'false'
         - name: GF_ANALYTICS_REPORTING_ENABLED
           value: 'false'
         volumeMounts:

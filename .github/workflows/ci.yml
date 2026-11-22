@@ -91,3 +91,4 @@ jobs:
             exit 1
           fi
       - run: docker compose --profile platform run --rm platform inspect
+      - run: scripts/verify-observability.sh

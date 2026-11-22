@@ -66,22 +66,36 @@ case "${1:-}" in
         mkdir -p artifacts
         seed "$target"
         argocd "$target"
-        if [[ -n "${GITOPS_CREDENTIAL_DIR:-}" ]]; then
+        repository=https://github.com/jaisato/kubefinops-chaosguard.git
+        credentials="${GITOPS_CREDENTIAL_DIR:-$PWD/secrets}"
+        if [[ -f "$credentials/github-deploy-key" ]]; then
+            repository=ssh://git@ssh.github.com:443/jaisato/kubefinops-chaosguard.git
             kubectl -n argocd create secret generic kubefinops-repository \
-                --from-literal=type=git \
-                --from-literal=url=https://github.com/jaisato/kubefinops-chaosguard.git \
-                --from-file=username="$GITOPS_CREDENTIAL_DIR/github-user" \
-                --from-file=password="$GITOPS_CREDENTIAL_DIR/github-token" \
+                --from-literal=type=git --from-literal=url="$repository" \
+                --from-file=sshPrivateKey="$credentials/github-deploy-key" \
                 --dry-run=client -o yaml | kubectl apply -f -
-            kubectl -n argocd label secret kubefinops-repository \
-                argocd.argoproj.io/secret-type=repository --overwrite
+        elif [[ -f "$credentials/github-token" ]]; then
+            kubectl -n argocd create secret generic kubefinops-repository \
+                --from-literal=type=git --from-literal=url="$repository" \
+                --from-file=username="$credentials/github-user" \
+                --from-file=password="$credentials/github-token" \
+                --dry-run=client -o yaml | kubectl apply -f -
+        else
+            repository="$(kubectl -n argocd get secret kubefinops-repository -o jsonpath='{.data.url}' | base64 -d)"
+            [[ -n "$repository" ]]
         fi
-        kubectl -n argocd get secret kubefinops-repository -o name
-        sed "s/__ENV__/$target/g" platform/gitops/apps.yaml.tmpl | kubectl apply -f -
+        kubectl -n argocd label secret kubefinops-repository \
+            argocd.argoproj.io/secret-type=repository --overwrite
+        sed -e "s/__ENV__/$target/g" \
+            -e "s|https://github.com/jaisato/kubefinops-chaosguard.git|$repository|g" \
+            platform/gitops/apps.yaml.tmpl | kubectl apply -f -
         ;;
     inspect)
         kubectl -n observability wait --for=condition=Available deployment --all --timeout=480s
         kubectl -n observability get pods
+        for service in grafana demo; do
+            kubectl get --raw "/api/v1/namespaces/observability/services/http:$service:tcp-3000/proxy/api/health"
+        done
         ;;
     origins)
         for service in demo grafana; do

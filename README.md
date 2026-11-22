@@ -22,7 +22,14 @@ export KUBECONFIG="$PWD/artifacts/kubeconfig"
 kubectl -n finops port-forward svc/gateway 48001:8000
 ```
 
-Use another terminal to run `scripts/smoke.sh http://localhost:48001`. Port-forward `svc/demo` or `svc/grafana` from the `observability` namespace for the curated or operational dashboard. The local operations login is `admin` / `local-only-grafana`. See the production runbook for Argo CD credentials and promotion.
+Use another terminal to run `scripts/smoke.sh http://localhost:48001`. Port-forward `svc/demo` or `svc/grafana` from the `observability` namespace for the curated or operational dashboard. The local operations login is `admin` / `local-only-grafana`. To enable local GitOps, set up a read-only repository deploy key at `secrets/github-deploy-key` with mode 0600 and run:
+
+```sh
+docker compose --profile platform run --rm platform gitops local
+kubectl -n argocd get applications
+```
+
+The SSH option uses GitHub's port 443 endpoint. See the production runbook for HTTPS credentials and image promotion.
 
 | Interface | Input and output |
 | --- | --- |

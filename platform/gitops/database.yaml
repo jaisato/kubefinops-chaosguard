@@ -33,7 +33,10 @@ spec:
             limits: {cpu: "1", memory: 512Mi}
           volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
   volumeClaimTemplates:
-    - metadata: {name: data}
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata: {name: data}
       spec:
         accessModes: [ReadWriteOnce]
+        volumeMode: Filesystem
         resources: {requests: {storage: 5Gi}}
