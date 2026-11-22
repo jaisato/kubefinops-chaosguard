@@ -1,6 +1,6 @@
 identity:
   env: production
-image: ghcr.io/jaisato/kubefinops-chaosguard:pending-release
+image: ghcr.io/jaisato/kubefinops-chaosguard@sha256:121857c1651d87a2929b2932654da3cff3dddba7302335d8c39b8a55536b8379
 imagePullSecret: ghcr
 cluster: hetzner-k3s
 opencostExchangeRate: "0.90"
