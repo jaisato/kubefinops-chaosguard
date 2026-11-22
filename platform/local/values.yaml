@@ -1,4 +1,2 @@
 identity:
   env: local
-
-image: kubefinops-gateway:rollback-candidate
