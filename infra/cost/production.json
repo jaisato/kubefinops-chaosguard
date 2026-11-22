@@ -1,1 +1,20 @@
-{"resources":[{"sku":"existing-vps","quantity":1,"team":"platform","service":"kubefinops","env":"production","ai_workload_type":"supporting"}]}
+{
+  "resources": [
+    {
+      "sku": "existing-vps",
+      "quantity": 1,
+      "team": "platform",
+      "service": "kubefinops",
+      "env": "production",
+      "ai_workload_type": "supporting"
+    },
+    {
+      "sku": "additional-ipv4",
+      "quantity": 1,
+      "team": "platform",
+      "service": "kubefinops",
+      "env": "production",
+      "ai_workload_type": "supporting"
+    }
+  ]
+}
