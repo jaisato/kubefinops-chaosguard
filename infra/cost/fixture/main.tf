@@ -6,10 +6,14 @@ terraform {
   }
 }
 
+provider "aws" {
+  region = "us-east-1"
+}
+
 # Pricing fixture only. This root module has no deployment workflow.
 resource "aws_instance" "representative" {
   ami           = "ami-00000000000000000"
-  instance_type = "t3.micro"
+  instance_type = "m5.large"
   tags = {
     team             = "platform"
     service          = "cost-fixture"
