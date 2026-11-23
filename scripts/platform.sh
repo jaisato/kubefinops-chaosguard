@@ -19,6 +19,68 @@ seed() {
     fi
 }
 
+production_target() {
+    if ! kubectl version -o yaml | awk '
+        /^serverVersion:/ { server = 1 }
+        server && /^[[:space:]]+gitVersion: .*\+k3s[0-9]+/ { found = 1 }
+        END { exit !found }
+    '; then
+        echo 'Production commands require a reachable k3s cluster.' >&2
+        return 1
+    fi
+    if ! grep -Eq '^image: ghcr.io/jaisato/kubefinops-chaosguard@sha256:[0-9a-f]{64}$' \
+        platform/production/values.yaml; then
+        echo 'Promote a published GHCR digest before production setup.' >&2
+        return 1
+    fi
+}
+
+production_secrets() (
+    umask 077
+    kubectl apply -f platform/gitops/namespaces.yaml
+    local directory secret
+    directory="$(mktemp -d)"
+    trap '
+        for file in POSTGRES_PASSWORD DATABASE_URL password config.json; do
+            if [[ -e "$directory/$file" ]]; then unlink "$directory/$file"; fi
+        done
+        rmdir "$directory"
+    ' EXIT
+
+    secret="$(kubectl -n finops get secret finops-database --ignore-not-found -o name)"
+    if [[ -z "$secret" ]]; then
+        od -An -N 24 -tx1 /dev/urandom | tr -d ' \n' > "$directory/POSTGRES_PASSWORD"
+        printf 'postgresql://finops:%s@postgres.finops.svc:5432/finops' \
+            "$(cat "$directory/POSTGRES_PASSWORD")" > "$directory/DATABASE_URL"
+        kubectl -n finops create secret generic finops-database \
+            --from-file="$directory/POSTGRES_PASSWORD" --from-file="$directory/DATABASE_URL"
+    fi
+
+    secret="$(kubectl -n observability get secret grafana-admin --ignore-not-found -o name)"
+    if [[ -z "$secret" ]]; then
+        od -An -N 24 -tx1 /dev/urandom | tr -d ' \n' > "$directory/password"
+        kubectl -n observability create secret generic grafana-admin --from-file="$directory/password"
+    fi
+
+    secret="$(kubectl -n finops get secret ghcr --ignore-not-found -o name)"
+    if [[ -z "$secret" ]]; then
+        local token
+        printf 'GitHub classic token with read:packages: ' >&2
+        IFS= read -rs token
+        printf '\n' >&2
+        [[ -n "$token" ]]
+        printf '%s' "$token" | docker --config "$directory" login ghcr.io -u jaisato --password-stdin
+        unset token
+        local image
+        image="$(sed -n 's/^image: //p' platform/production/values.yaml)"
+        docker --config "$directory" manifest inspect "$image" >/dev/null
+        kubectl -n finops create secret generic ghcr --type=kubernetes.io/dockerconfigjson \
+            --from-file=".dockerconfigjson=$directory/config.json"
+    fi
+    kubectl -n finops get secrets finops-database ghcr -o name
+    kubectl -n observability get secret grafana-admin -o name
+)
+
 argocd() {
     export TF_DATA_DIR="$PWD/artifacts/tofu-$1"
     tofu -chdir=infra/bootstrap init -input=false
@@ -57,9 +119,7 @@ case "${1:-}" in
                 [[ "$(kubectl config current-context)" == "kind-$cluster" ]]
                 ;;
             production)
-                [[ "$(kubectl config current-context)" != "kind-$cluster" ]]
-                grep -Eq '^image: ghcr.io/jaisato/kubefinops-chaosguard@sha256:[0-9a-f]{64}$' \
-                    platform/production/values.yaml
+                production_target
                 ;;
             *) exit 2 ;;
         esac
@@ -90,6 +150,10 @@ case "${1:-}" in
             -e "s|https://github.com/jaisato/kubefinops-chaosguard.git|$repository|g" \
             platform/gitops/apps.yaml.tmpl | kubectl apply -f -
         ;;
+    production-secrets)
+        production_target
+        production_secrets
+        ;;
     inspect)
         kubectl -n observability wait --for=condition=Available deployment --all --timeout=480s
         kubectl -n observability get pods
@@ -105,7 +169,7 @@ case "${1:-}" in
         done
         ;;
     *)
-        echo 'Usage: platform.sh up | gitops local | gitops production | inspect | origins' >&2
+        echo 'Usage: platform.sh up | gitops local | gitops production | production-secrets | inspect | origins' >&2
         exit 2
         ;;
 esac
