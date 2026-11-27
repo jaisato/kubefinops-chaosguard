@@ -7,6 +7,7 @@ coverage.xml
 .env
 .env.*
 !.env.example
+!.env.eval.example
 !.env.production.example
 *.tfstate*
 .terraform/
