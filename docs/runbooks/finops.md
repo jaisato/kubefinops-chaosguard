@@ -6,18 +6,28 @@ The Hetzner PR check prices incremental inventory in euros and blocks a positive
 
 The AWS fixture prices an OpenTofu resource without provisioning it. This check uses the Cloud Pricing API key accepted by Infracost CLI v0.10.42. Create it through that version's browser login or use your existing Cloud Pricing API key. The workflow reads it as the GitHub Actions repository secret `INFRACOST_API_KEY`. A newer Infracost CI authentication token uses a different workflow. [Cloud Pricing API key](https://www.infracost.io/docs/supported_resources/cloud_pricing_api/) · [Actions repository secrets](https://github.com/jaisato/kubefinops-chaosguard/settings/secrets/actions)
 
-From the project directory on WSL2, use the matching CLI and pipe the key directly into GitHub:
+If you already have a Cloud Pricing API key, paste it directly into the GitHub Actions secret. To obtain and upload it through the pinned CLI, run this from the project directory on x86-64 WSL2. The upload occurs after a real pricing request succeeds.
 
-```sh
-mkdir -p artifacts/infracost-cli
-curl -fsSL https://github.com/infracost/infracost/releases/download/v0.10.42/infracost-linux-amd64.tar.gz \
-  | tar xz -C artifacts/infracost-cli
-artifacts/infracost-cli/infracost-linux-amd64 auth login
-artifacts/infracost-cli/infracost-linux-amd64 configure get api_key \
-  | gh secret set INFRACOST_API_KEY --repo jaisato/kubefinops-chaosguard
+```bash
+(
+  set -euo pipefail
+  mkdir -p artifacts/infracost-cli
+  curl -fsSL https://github.com/infracost/infracost/releases/download/v0.10.42/infracost-linux-amd64.tar.gz \
+    | tar xz -C artifacts/infracost-cli
+  cli=artifacts/infracost-cli/infracost-linux-amd64
+  "$cli" auth login
+  api_key="$("$cli" configure get api_key)"
+  if [[ -z "${api_key//[[:space:]]/}" ]]; then
+    echo 'Infracost login yielded an empty key. The GitHub secret was not updated.' >&2
+    exit 1
+  fi
+  INFRACOST_API_KEY="$api_key" "$cli" breakdown --path infra/cost/fixture \
+    --format json --out-file /dev/null
+  printf '%s' "$api_key" | gh secret set INFRACOST_API_KEY --repo jaisato/kubefinops-chaosguard
+)
 ```
 
-Use the open [evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/5) after adding the secret. Under **Checks → Cost**, rerun the `infracost` job. Verify that the job prints the real EUR estimate and fails because it exceeds EUR 10/month. Leave the evidence PR unmerged. The original missing-key failure verifies that the workflow fails closed when pricing is unavailable.
+Run **Cost** on the [evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/5) after updating the key. If a retry still reads the previous value, update the evidence branch to trigger a fresh run. Confirm that the required `infracost` job prints a real EUR estimate and fails because the estimate exceeds EUR 10/month. Leave the evidence PR unmerged.
 
 ## OpenAI evaluation
 
