@@ -8,7 +8,18 @@ On isolated k3s 1.35.10, the production overlay passed the gateway smoke and tel
 
 ## FinOps
 
-The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. A live OpenCost import stored 39 unique pod allocations for a ten-minute window, with six tagged to the platform team. Reimporting the same window preserved the row count. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. The OpenAI optimization and live Infracost fixture are awaiting their respective credentials. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
+The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. A live OpenCost import stored 39 unique pod allocations for a ten-minute window, with six tagged to the platform team. Reimporting the same window preserved the row count. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. The paid OpenAI comparison is awaiting its API key. A fresh [Infracost workflow run](https://github.com/jaisato/kubefinops-chaosguard/actions/runs/46076875347) failed closed because GitHub Actions passed an empty key. The actual pricing check is pending a working Cloud Pricing API key. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
+
+### Gateway resource sizing
+
+On 30 November 2026, two single-replica variants ran in an isolated kind namespace with simulated inference. Each handled 1,101 requests with zero errors and zero dropped iterations. Both used the same image and limits. The k6 runs sent 10 requests/s per variant for 110 seconds and allowed 650 ms per request.
+
+| Variant | Requested CPU and RAM | Observed p95 | Peak working set | Estimated reservation per replica-hour |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | 50m, 96 MiB | 85.53 ms | 61.45 MiB | USD 0.001978 |
+| Candidate | 35m, 80 MiB | 79.93 ms | 61.45 MiB | USD 0.001437 |
+
+The candidate's request-based estimate was **27.3% lower**. The calculation weights requested cores and GiB by the worker's OpenCost rates, USD 0.031611 per core-hour and USD 0.004237 per GiB-hour. These figures measure a local sizing candidate and its estimated reservation cost. Production billing and behavior under sustained load remain to be verified.
 
 ## GameDay
 
