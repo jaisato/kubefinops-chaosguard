@@ -8,7 +8,18 @@ On isolated k3s 1.35.10, the production overlay passed the gateway smoke and tel
 
 ## FinOps
 
-The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. A live OpenCost import stored 39 unique pod allocations for a ten-minute window, with six tagged to the platform team. Reimporting the same window preserved the row count. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. The paid OpenAI comparison is awaiting its API key. On 3 December the live [Infracost check](https://github.com/jaisato/kubefinops-chaosguard/actions/runs/47192321711/job/144560877449) estimated **EUR 65.21/month** for the AWS fixture. The required check rejected the evidence PR because the estimate exceeded its EUR 10/month limit. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
+The [Hetzner evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/1) proposed an additional IPv4. The required check priced the monthly delta at **EUR +0.60** and GitHub blocked the merge. A live OpenCost import stored 39 unique pod allocations for a ten-minute window, with six tagged to the platform team. Reimporting the same window preserved the row count. A separate Compose replay with 48 requests per variant measured simulated inference cost of **EUR 0.59367 → 0.55792** per 1,000 requests when eligible requests moved to the light model, with 48/48 expected simulated responses in both variants. On 3 December the live [Infracost check](https://github.com/jaisato/kubefinops-chaosguard/actions/runs/47192321711/job/144560877449) estimated **EUR 65.21/month** for the AWS fixture. The required check rejected the evidence PR because the estimate exceeded its EUR 10/month limit. The [FinOps runbook](../runbooks/finops.md) records the evaluation commands and spending limits.
+
+### Live OpenAI evaluation
+
+The evaluation on 3 December 2026 sent 24 fixed-answer cases per variant through the local gateway to OpenAI. The baseline used GPT-4.1 on every case. The optimized variant routed 16 simple cases to GPT-4.1 mini and used GPT-4.1 for the remaining 8.
+
+| Variant | Correct | Requests with cached input | Estimated EUR per 1,000 requests |
+| --- | ---: | ---: | ---: |
+| Baseline | 24/24 | 21/24 | 2.577 |
+| Optimized | 24/24 | 22/24 | 1.011 |
+
+The estimate fell by **60.8%** with the same accuracy on this corpus. The local ledger recorded 48 successful calls and **EUR 0.086114** of total estimated cost, calculated from actual token usage and the configured conservative rates. Billing reconciliation is separate. The [FinOps runbook](../runbooks/finops.md) contains the reproduction steps.
 
 ### Gateway resource sizing
 
