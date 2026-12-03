@@ -4,21 +4,23 @@ The Hetzner PR check prices incremental inventory in euros and blocks a positive
 
 ## Run the Infracost evidence PR
 
-The AWS fixture prices an OpenTofu resource without provisioning it. This check uses the Cloud Pricing API key accepted by Infracost CLI v0.10.42. Create it through that version's browser login or use your existing Cloud Pricing API key. The workflow reads it as the GitHub Actions repository secret `INFRACOST_API_KEY`. A newer Infracost CI authentication token uses a different workflow. [Cloud Pricing API key](https://www.infracost.io/docs/supported_resources/cloud_pricing_api/) · [Actions repository secrets](https://github.com/jaisato/kubefinops-chaosguard/settings/secrets/actions)
+The AWS fixture prices an OpenTofu resource without provisioning it. This check uses the Cloud Pricing API key accepted by Infracost CLI v0.10.42. In the Infracost dashboard, select your organization and open **Settings** to retrieve its Cloud Pricing API key. GitHub Actions reads it from the repository secret `INFRACOST_API_KEY`. Current Infracost CI authentication tokens use a different credential. [Cloud Pricing API key](https://www.infracost.io/docs/supported_resources/cloud_pricing_api/) · [Infracost dashboard](https://dashboard.infracost.io/) · [Actions repository secrets](https://github.com/jaisato/kubefinops-chaosguard/settings/secrets/actions)
 
-If you already have a Cloud Pricing API key, paste it directly into the GitHub Actions secret. To obtain and upload it through the pinned CLI, run this from the project directory on x86-64 WSL2. The upload occurs after a real pricing request succeeds.
+From the project directory on x86-64 WSL2, run the following to verify the key with a pricing request and then upload it. Paste the key into the silent terminal prompt. The credential is scoped to the subshell and the GitHub secret is updated only after pricing succeeds.
 
 ```bash
 (
   set -euo pipefail
   mkdir -p artifacts/infracost-cli
-  curl -fsSL https://github.com/infracost/infracost/releases/download/v0.10.42/infracost-linux-amd64.tar.gz \
-    | tar xz -C artifacts/infracost-cli
   cli=artifacts/infracost-cli/infracost-linux-amd64
-  "$cli" auth login
-  api_key="$("$cli" configure get api_key)"
+  if [[ ! -x "$cli" ]]; then
+    curl -fsSL https://github.com/infracost/infracost/releases/download/v0.10.42/infracost-linux-amd64.tar.gz \
+      | tar xz -C artifacts/infracost-cli
+  fi
+  read -r -s -p 'Infracost Cloud Pricing API key: ' api_key
+  printf '\n' >&2
   if [[ -z "${api_key//[[:space:]]/}" ]]; then
-    echo 'Infracost login yielded an empty key. The GitHub secret was not updated.' >&2
+    echo 'Enter a Cloud Pricing API key.' >&2
     exit 1
   fi
   INFRACOST_API_KEY="$api_key" "$cli" breakdown --path infra/cost/fixture \
@@ -26,6 +28,8 @@ If you already have a Cloud Pricing API key, paste it directly into the GitHub A
   printf '%s' "$api_key" | gh secret set INFRACOST_API_KEY --repo jaisato/kubefinops-chaosguard
 )
 ```
+
+If you use `auth login` and WSL reports that `xdg-open` could not launch a browser, keep the CLI running and open the fresh link it prints in the Windows browser. Complete the authorization there, then return to the terminal to confirm the CLI finished. A login that is still waiting has yet to put a Cloud Pricing API key in the local credentials file.
 
 Run **Cost** on the [evidence PR](https://github.com/jaisato/kubefinops-chaosguard/pull/5) after updating the key. If a retry still reads the previous value, update the evidence branch to trigger a fresh run. Confirm that the required `infracost` job prints a real EUR estimate and fails because the estimate exceeds EUR 10/month. Leave the evidence PR unmerged.
 
