@@ -61,3 +61,7 @@ The database creation step is needed once. Tests refuse to truncate databases wh
 - [FinOps, OpenAI evaluation and PR budget](docs/runbooks/finops.md)
 - [Measured results](docs/reports/results.md)
 - [Architecture decisions](docs/adr/)
+
+## License
+
+[MIT](LICENSE).
