@@ -2,7 +2,9 @@
 
 Use the existing dedicated Hetzner Ubuntu VPS with 4 vCPU, approximately 8 GB RAM and at least 25 GiB free under `/var/lib`. Leave public ingress to ports 80, 443 and 6443 closed. Restrict SSH to administrative sources and allow Cloudflare Tunnel egress. Keep encrypted backups off the VPS using an existing destination within the zero-incremental-cost budget.
 
-## 1. Clone the private repository on the VPS
+## 1. Clone the repository on the VPS
+
+The repository is public since 2026-12-05, so a plain `git clone https://github.com/jaisato/kubefinops-chaosguard.git` also works; the read-only deploy key below is the original procedure and remains valid.
 
 Run these commands as the deployment operator. Choose an unused key path. Keep the private key on the VPS.
 
